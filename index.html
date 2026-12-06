@@ -2,28 +2,88 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#101014"><title>AutoMix Studio</title>
+  <meta name="theme-color" content="#101014"><meta name="description" content="AutoMix Studio — автоматическое сведение рэп-вокала и бита">
+  <title>AutoMix Studio</title>
 </head>
 <body>
-  <main class="app">
-    <header><div class="brand-mark">AM</div><div><p class="eyebrow">YOUR PERSONAL MIX ENGINE</p><h1>AutoMix <span>Studio</span></h1></div><div class="status"><i></i> LOCAL AUDIO</div></header>
-    <section class="intro"><p class="eyebrow">ONE CLICK MIXING</p><h2>Закинь дорожки.<br><span>Забери готовый трек.</span></h2><p class="muted">Загрузи отдельный вокал и бит. AutoMix проанализирует звук, соберёт баланс и подготовит микс.</p></section>
-    <section class="tracks">
-      <label class="track-card" for="vocal"><span class="track-icon">🎙</span><span class="track-label">01 / VOCAL</span><strong id="vocalName">Загрузить вокал</strong><small id="vocalInfo">WAV, MP3, M4A, OGG</small><input id="vocal" type="file" accept="audio/*"></label>
-      <label class="track-card" for="beat"><span class="track-icon">♫</span><span class="track-label">02 / BEAT</span><strong id="beatName">Загрузить бит</strong><small id="beatInfo">WAV, MP3, M4A, OGG</small><input id="beat" type="file" accept="audio/*"></label>
-    </section>
-    <section class="settings">
-      <div class="section-head"><div><p class="eyebrow">MIX ENGINE</p><h3>Характер сведения</h3></div><span class="pill">AUTO MODE</span></div>
-      <div class="presets"><button class="preset active" data-preset="rap">Rap</button><button class="preset" data-preset="trap">Trap</button><button class="preset" data-preset="drill">Drill</button><button class="preset" data-preset="soft">Melodic</button></div>
-      <div class="intensity"><div><label for="amount">Интенсивность обработки</label><b id="amountValue">65%</b></div><input id="amount" type="range" min="0" max="100" value="65"><small>Больше обработки — плотнее компрессия и заметнее эффекты.</small></div>
-    </section>
-    <button id="mix" class="primary" disabled><span>✦</span> СОБРАТЬ МОЙ МИКС</button>
-    <p id="message" class="message">Сначала загрузи обе дорожки.</p>
-    <section id="result" class="result hidden">
-      <div class="section-head"><div><p class="eyebrow">YOUR MIX IS READY</p><h3>Готовый микс</h3></div><span class="pill ready">RENDERED</span></div>
-      <audio id="player" controls></audio>
-      <button id="download" class="secondary">↓ Скачать WAV</button>
-    </section>
-    <footer>Обработка происходит на устройстве. Исходные аудиофайлы никуда не отправляются.</footer>
-  </main><script type="module" src="/src/main.js"></script>
+<main class="app">
+  <header><div class="brand-mark">AM</div><div><p class="eyebrow">PERSONAL MIX ENGINE</p><h1>AutoMix <span>Studio</span></h1></div><div class="status"><i></i> LOCAL PROCESSING</div></header>
+  <section class="intro"><p class="eyebrow">AUTOMATIC RAP MIXING</p><h2>Твой звук.<br><span>Твой микс.</span></h2><p class="muted">Загрузи дорожки — студия проанализирует запись, предложит обработку и соберёт микс. Все файлы остаются на устройстве.</p></section>
+
+  <section class="panel">
+    <div class="section-head"><div><p class="eyebrow">01 / TRACKS</p><h3>Дорожки проекта</h3></div><span class="pill">WAV · MP3 · M4A</span></div>
+    <div class="tracks">
+      <label class="track-card" for="vocal"><span class="track-icon">🎙</span><span class="track-label">LEAD VOCAL</span><strong id="vocalName">Загрузить вокал</strong><small id="vocalInfo">Основная вокальная дорожка</small><input id="vocal" type="file" accept="audio/*"></label>
+      <label class="track-card" for="beat"><span class="track-icon">♫</span><span class="track-label">INSTRUMENTAL</span><strong id="beatName">Загрузить бит</strong><small id="beatInfo">Минус / инструментал</small><input id="beat" type="file" accept="audio/*"></label>
+    </div>
+    <div class="reference-row"><label class="reference-upload" for="reference">＋ Загрузить референс-трек <input id="reference" type="file" accept="audio/*"></label><span id="referenceName">Не выбран</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="section-head"><div><p class="eyebrow">02 / MIX ENGINE</p><h3>Стиль и характер</h3></div><span class="pill">AUTO MIX</span></div>
+    <div class="presets"><button class="preset active" data-preset="rap">Rap</button><button class="preset" data-preset="trap">Trap</button><button class="preset" data-preset="drill">Drill</button><button class="preset" data-preset="soft">Melodic</button></div>
+    <div class="control"><div class="control-title"><label for="amount">Интенсивность сведения</label><b id="amountValue">65%</b></div><input id="amount" type="range" min="0" max="100" value="65"><small>Насколько активно применять обработку.</small></div>
+    <div class="toggle-grid">
+      <label class="toggle"><input id="autoGain" type="checkbox" checked><span>Auto Gain</span></label>
+      <label class="toggle"><input id="autoEq" type="checkbox" checked><span>AI-style EQ</span></label>
+      <label class="toggle"><input id="smartComp" type="checkbox" checked><span>Smart Compressor</span></label>
+      <label class="toggle"><input id="autoReverb" type="checkbox" checked><span>Auto Reverb</span></label>
+      <label class="toggle"><input id="autoDelay" type="checkbox" checked><span>Auto Delay</span></label>
+      <label class="toggle"><input id="mastering" type="checkbox" checked><span>Mastering</span></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="section-head"><div><p class="eyebrow">03 / AUTOTUNE</p><h3>Коррекция тональности</h3></div><span class="pill">EXPERIMENTAL</span></div>
+    <div class="control"><div class="control-title"><label for="tuneMode">Режим</label></div><select id="tuneMode"><option value="natural">Natural — мягко</option><option value="rap" selected>Modern Rap</option><option value="hard">Hard Trap</option></select></div>
+    <div class="control"><div class="control-title"><label for="tuneStrength">Сила коррекции</label><b id="tuneStrengthValue">55%</b></div><input id="tuneStrength" type="range" min="0" max="100" value="55"></div>
+    <div class="control"><div class="control-title"><label for="tuneSpeed">Скорость коррекции</label><b id="tuneSpeedValue">45%</b></div><input id="tuneSpeed" type="range" min="0" max="100" value="45"></div>
+    <div class="control"><div class="control-title"><label for="keySelect">Тональность</label><b id="detectedKey">Определится при анализе</b></div><select id="keySelect"><option value="auto">Автоопределение по биту</option><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select></div>
+    <div class="control"><div class="control-title"><label for="scaleSelect">Лад</label></div><select id="scaleSelect"><option value="minor">Минор</option><option value="major">Мажор</option></select></div>
+    <p class="hint">Питч-коррекция экспериментальная: результат зависит от чистоты и разборчивости исходного вокала. Для профессионального Auto-Tune потребуется отдельный специализированный DSP-модуль.</p>
+  </section>
+
+  <section class="panel">
+    <div class="section-head"><div><p class="eyebrow">04 / VOCAL LAB</p><h3>Обработка голоса</h3></div><span class="pill">VOCAL FX</span></div>
+    <div class="toggle-grid">
+      <label class="toggle"><input id="noiseClean" type="checkbox" checked><span>Noise Cleaner</span></label>
+      <label class="toggle"><input id="deEsser" type="checkbox" checked><span>De-Esser</span></label>
+      <label class="toggle"><input id="clarity" type="checkbox" checked><span>Voice Clarity</span></label>
+      <label class="toggle"><input id="breathControl" type="checkbox"><span>Breath Control</span></label>
+      <label class="toggle"><input id="doubler" type="checkbox"><span>Vocal Doubler</span></label>
+      <label class="toggle"><input id="widener" type="checkbox"><span>Stereo Widener</span></label>
+      <label class="toggle"><input id="leveling" type="checkbox" checked><span>Vocal Leveling</span></label>
+      <label class="toggle"><input id="adlibFx" type="checkbox"><span>Adlib FX</span></label>
+    </div>
+    <div class="control"><div class="control-title"><label for="noiseGate">Порог очистки / gate</label><b id="noiseGateValue">-48 dB</b></div><input id="noiseGate" type="range" min="-65" max="-25" value="-48"></div>
+  </section>
+
+  <section class="panel">
+    <div class="section-head"><div><p class="eyebrow">05 / RAP TOOLS</p><h3>Инструменты для рэпа</h3></div><span class="pill">PRO WORKFLOW</span></div>
+    <div class="toggle-grid">
+      <label class="toggle"><input id="alignDoubles" type="checkbox"><span>Align Doubles</span></label>
+      <label class="toggle"><input id="panAdlibs" type="checkbox"><span>Adlib Panning</span></label>
+      <label class="toggle"><input id="punchMode" type="checkbox"><span>Punch-in cleanup</span></label>
+      <label class="toggle"><input id="atmosphere" type="checkbox"><span>Atmosphere Mode</span></label>
+    </div>
+    <p class="hint">Эти инструменты обрабатывают загруженный lead-вокал как одну дорожку. Для полноценного совмещения даблов и отдельных адлибов добавим многодорожечный редактор.</p>
+  </section>
+
+  <section class="panel analysis-panel">
+    <div class="section-head"><div><p class="eyebrow">06 / MIX DOCTOR</p><h3>Анализ и диагностика</h3></div><button id="analyze" class="small-button" disabled>Анализировать</button></div>
+    <div id="analysis" class="analysis-grid"><div class="metric"><small>Вокал</small><b>—</b><span>Ожидает файл</span></div><div class="metric"><small>Бит</small><b>—</b><span>Ожидает файл</span></div><div class="metric"><small>Тональность</small><b>—</b><span>Не определена</span></div></div>
+    <ul id="diagnostics" class="diagnostics"><li>Загрузи вокал и бит для проверки.</li></ul>
+    <div id="referenceReport" class="hint"></div>
+  </section>
+
+  <button id="mix" class="primary" disabled>✦ СОБРАТЬ МОЙ МИКС</button>
+  <p id="message" class="message">Сначала загрузи вокал и бит.</p>
+  <section id="result" class="panel result hidden">
+    <div class="section-head"><div><p class="eyebrow">RENDER COMPLETE</p><h3>Готовый микс</h3></div><span class="pill ready">WAV</span></div>
+    <audio id="player" controls></audio>
+    <div class="result-actions"><button id="download" class="secondary">↓ Скачать WAV</button><button id="compare" class="secondary" disabled>Сравнить с оригиналом</button></div>
+  </section>
+  <footer>Локальная обработка на устройстве. Это развивающийся DSP-прототип, а не замена профессиональной студии. Качество зависит от исходных записей.</footer>
+</main>
+<script type="module" src="/src/main.js"></script>
 </body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101014"><title>AutoMix Studio</title>
+</head>
+<body>
+  <main class="app">
+    <header><div class="brand-mark">AM</div><div><p class="eyebrow">YOUR PERSONAL MIX ENGINE</p><h1>AutoMix <span>Studio</span></h1></div><div class="status"><i></i> LOCAL AUDIO</div></header>
+    <section class="intro"><p class="eyebrow">ONE CLICK MIXING</p><h2>Закинь дорожки.<br><span>Забери готовый трек.</span></h2><p class="muted">Загрузи отдельный вокал и бит. AutoMix проанализирует звук, соберёт баланс и подготовит микс.</p></section>
+    <section class="tracks">
+      <label class="track-card" for="vocal"><span class="track-icon">🎙</span><span class="track-label">01 / VOCAL</span><strong id="vocalName">Загрузить вокал</strong><small id="vocalInfo">WAV, MP3, M4A, OGG</small><input id="vocal" type="file" accept="audio/*"></label>
+      <label class="track-card" for="beat"><span class="track-icon">♫</span><span class="track-label">02 / BEAT</span><strong id="beatName">Загрузить бит</strong><small id="beatInfo">WAV, MP3, M4A, OGG</small><input id="beat" type="file" accept="audio/*"></label>
+    </section>
+    <section class="settings">
+      <div class="section-head"><div><p class="eyebrow">MIX ENGINE</p><h3>Характер сведения</h3></div><span class="pill">AUTO MODE</span></div>
+      <div class="presets"><button class="preset active" data-preset="rap">Rap</button><button class="preset" data-preset="trap">Trap</button><button class="preset" data-preset="drill">Drill</button><button class="preset" data-preset="soft">Melodic</button></div>
+      <div class="intensity"><div><label for="amount">Интенсивность обработки</label><b id="amountValue">65%</b></div><input id="amount" type="range" min="0" max="100" value="65"><small>Больше обработки — плотнее компрессия и заметнее эффекты.</small></div>
+    </section>
+    <button id="mix" class="primary" disabled><span>✦</span> СОБРАТЬ МОЙ МИКС</button>
+    <p id="message" class="message">Сначала загрузи обе дорожки.</p>
+    <section id="result" class="result hidden">
+      <div class="section-head"><div><p class="eyebrow">YOUR MIX IS READY</p><h3>Готовый микс</h3></div><span class="pill ready">RENDERED</span></div>
+      <audio id="player" controls></audio>
+      <button id="download" class="secondary">↓ Скачать WAV</button>
+    </section>
+    <footer>Обработка происходит на устройстве. Исходные аудиофайлы никуда не отправляются.</footer>
+  </main><script type="module" src="/src/main.js"></script>
+</body></html>

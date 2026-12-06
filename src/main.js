@@ -123,12 +123,12 @@ function applyGate(buffer,thresholdDb,enabled){
  return out;
 }
 function pitchAt(data,center,rate){
- const win=512,minLag=Math.floor(rate/420),maxLag=Math.min(440,Math.floor(rate/75));
- if(center<win||center+win>=data.length)return null;
+ const win=256,minLag=Math.floor(rate/420),maxLag=Math.min(440,Math.floor(rate/75));
+ if(center<win||center+win+maxLag>=data.length)return null;
  let bestLag=0,best=-1;
  for(let lag=minLag;lag<=maxLag;lag+=2){
   let corr=0,e1=0,e2=0;
-  for(let i=0;i<win;i+=2){const a=data[center-win/2+i],b=data[center-win/2+i+lag];corr+=a*b;e1+=a*a;e2+=b*b;}
+  for(let i=0;i<win;i+=4){const a=data[center-win/2+i],b=data[center-win/2+i+lag];corr+=a*b;e1+=a*a;e2+=b*b;}
   const score=corr/Math.sqrt(Math.max(1e-12,e1*e2));if(score>best){best=score;bestLag=lag;}
  }
  if(best<.62||!bestLag)return null;
@@ -147,7 +147,7 @@ function tuneBuffer(buffer,key,scale,strength,speed){
  if(strength<=0)return buffer;
  // Lightweight granular pitch correction prototype; preserve approximate timing with overlapping Hann grains.
  const out=ctx().createBuffer(buffer.numberOfChannels,buffer.length,buffer.sampleRate);
- const hop=1024,grain=4096,half=grain/2;
+ const hop=1024,grain=2048,half=grain/2;
  for(let ch=0;ch<buffer.numberOfChannels;ch++){
   const src=buffer.getChannelData(ch),dst=out.getChannelData(ch),weight=new Float32Array(buffer.length);
   for(let center=half;center<buffer.length-half;center+=hop){
@@ -214,18 +214,22 @@ function readOptions(){
 $('mix').addEventListener('click',async()=>{
  const btn=$('mix');btn.disabled=true;btn.textContent='АНАЛИЗИРУЮ И СВОДЮ…';$('message').textContent='Подготавливаю дорожки и строю цепочки обработки.';
  try{
-  const cfg=presets[preset],amount=Number($('amount').value)/100,opts=readOptions();
+  const cfg={...presets[preset]},amount=Number($('amount').value)/100,opts=readOptions();
   const v=analyzeBuffer(vocalBuffer),b=analyzeBuffer(beatBuffer);
   let key=$('keySelect').value==='auto'?detectKey(beatBuffer):$('keySelect').value;
+  if(referenceBuffer){const refStats=analyzeBuffer(referenceBuffer);cfg.presence+=Math.max(-1.2,Math.min(1.2,(refStats.centroid-v.centroid)/1800));}
+  const tuneMode=$('tuneMode').value;
   detectedKey=key;$('detectedKey').textContent=key+' · ориентировочно';
   let vocal=opts.noiseClean||opts.breathControl||opts.punchMode?applyGate(vocalBuffer,Number($('noiseGate').value),true):vocalBuffer;
-  const tuneStrength=Number($('tuneStrength').value)/100;
-  if(tuneStrength>0){$('message').textContent='Пробую экспериментальную коррекцию высоты тона…';vocal=tuneBuffer(vocal,key,$('scaleSelect').value,tuneStrength,Number($('tuneSpeed').value)/100);}
+  let tuneStrength=Number($('tuneStrength').value)/100;let tuneSpeed=Number($('tuneSpeed').value)/100;
+  if(tuneMode==='natural'){tuneStrength*=.7;tuneSpeed=Math.min(tuneSpeed,.35);}else if(tuneMode==='hard'){tuneStrength=Math.min(1,tuneStrength*1.25);tuneSpeed=Math.max(.85,tuneSpeed);}
+  if(tuneStrength>0){$('message').textContent='Пробую экспериментальную коррекцию высоты тона…';vocal=tuneBuffer(vocal,key,$('scaleSelect').value,tuneStrength,tuneSpeed);}
   const targetV=b.rms*cfg.vocalRatio;
   const vg=opts.autoGain?Math.min(2.6,Math.max(.35,targetV/Math.max(v.rms,.0001))):1;
   const bg=opts.autoGain?Math.min(1.7,Math.max(.3,.17/Math.max(b.rms,.0001))):1;
   const duration=Math.max(vocal.duration,beatBuffer.duration),rate=Math.max(vocal.sampleRate,beatBuffer.sampleRate);
   const offline=new OfflineAudioContext(2,Math.ceil(duration*rate),rate);
+  const dryContext=new OfflineAudioContext(2,Math.ceil(duration*rate),rate);const dryV=dryContext.createBufferSource();dryV.buffer=vocalBuffer;const dryB=dryContext.createBufferSource();dryB.buffer=beatBuffer;const dryVG=dryContext.createGain();dryVG.gain.value=.72;const dryBG=dryContext.createGain();dryBG.gain.value=.48;dryV.connect(dryVG);dryVG.connect(dryContext.destination);dryB.connect(dryBG);dryBG.connect(dryContext.destination);dryV.start(0);dryB.start(0);const dryResult=await dryContext.startRendering();originalBlob=encodeWav(dryResult);
   const master=offline.createDynamicsCompressor();master.threshold.value=opts.mastering?-8:-4;master.knee.value=opts.mastering?8:4;master.ratio.value=opts.mastering?4:2.5;master.attack.value=.004;master.release.value=.2;
   const out=offline.createGain();out.gain.value=opts.mastering?.9:.82;master.connect(out);out.connect(offline.destination);
   connectBeat(offline,beatBuffer,master,opts,bg);
@@ -234,10 +238,10 @@ $('mix').addEventListener('click',async()=>{
   const result=await offline.startRendering();
   let max=0;for(let ch=0;ch<result.numberOfChannels;ch++){const d=result.getChannelData(ch);for(let i=0;i<d.length;i+=4)max=Math.max(max,Math.abs(d[i]));}
   const ceiling=opts.mastering?.89:.96;if(max>ceiling){const scale=ceiling/max;for(let ch=0;ch<result.numberOfChannels;ch++){const d=result.getChannelData(ch);for(let i=0;i<d.length;i++)d[i]*=scale;}}
-  renderedBlob=encodeWav(result);const url=URL.createObjectURL(renderedBlob);$('player').src=url;$('result').classList.remove('hidden');
+  renderedBlob=encodeWav(result);const url=URL.createObjectURL(renderedBlob);$('player').src=url;$('player').dataset.mixUrl=url;$('player').dataset.originalUrl=URL.createObjectURL(originalBlob);$('compare').disabled=false;$('compare').textContent='Сравнить с оригиналом';$('result').classList.remove('hidden');
   $('message').textContent='Готово. Прослушай микс и сравни с исходниками: это автоматическая обработка, не гарантия студийного качества.';
  }catch(e){console.error(e);$('message').textContent='Ошибка обработки. Попробуй более короткие WAV/MP3 файлы.';}
  finally{btn.disabled=!(vocalBuffer&&beatBuffer);btn.textContent='✦ СОБРАТЬ МОЙ МИКС';}
 });
 $('download').addEventListener('click',()=>{if(!renderedBlob)return;const a=document.createElement('a');const u=URL.createObjectURL(renderedBlob);a.href=u;a.download='automix-studio-mix.wav';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);});
-$('compare').addEventListener('click',()=>{if(!vocalBuffer)return;const source=ctx().createBufferSource();source.buffer=vocalBuffer;source.connect(ctx().destination);source.start();});
+$('compare').addEventListener('click',()=>{const player=$('player');if(!player.dataset.originalUrl)return;const showingOriginal=player.dataset.mode==='original';player.src=showingOriginal?player.dataset.mixUrl:player.dataset.originalUrl;player.dataset.mode=showingOriginal?'mix':'original';$('compare').textContent=showingOriginal?'Сравнить с оригиналом':'Вернуться к миксу';player.play();});

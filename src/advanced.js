@@ -22,7 +22,7 @@ mixButton.before(panel);
 const style = document.createElement('style');
 style.textContent = `
 .file-button{position:relative;overflow:hidden;cursor:pointer}.file-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.multi-tracks{display:grid;gap:9px}.multi-track{display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr auto;gap:8px;align-items:center;padding:11px;background:#24202d;border-radius:11px}.multi-track strong{font-size:11px;overflow-wrap:anywhere}.multi-track small{display:block;color:#9b93a8;font-size:9px}.multi-track input[type=range]{min-width:0}.multi-track button{background:#392b3b;color:#f2c5d0;border:0;border-radius:7px;padding:7px}.editor-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.editor-actions .secondary{font-size:10px;padding:11px}.spectrum-canvas{display:block;width:100%;height:auto;background:#111018;border:1px solid #ffffff14;border-radius:12px}.advanced-panel .hint{line-height:1.6}@media(max-width:520px){.multi-track{grid-template-columns:1fr 1fr;}.multi-track strong{grid-column:span 2}.editor-actions{grid-template-columns:1fr}.advanced-panel .section-head{align-items:flex-start}}
+.multi-tracks{display:grid;gap:9px}.multi-track{display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr;gap:8px;align-items:center;padding:11px;background:#24202d;border-radius:11px}.multi-track strong{font-size:11px;overflow-wrap:anywhere}.multi-track small{display:block;color:#9b93a8;font-size:9px}.multi-track input[type=range]{min-width:0}.multi-track button{background:#392b3b;color:#f2c5d0;border:0;border-radius:7px;padding:7px}.editor-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.editor-actions .secondary{font-size:10px;padding:11px}.spectrum-canvas{display:block;width:100%;height:auto;background:#111018;border:1px solid #ffffff14;border-radius:12px}.advanced-panel .hint{line-height:1.6}@media(max-width:520px){.multi-track{grid-template-columns:1fr 1fr;}.multi-track strong{grid-column:span 2}.editor-actions{grid-template-columns:1fr}.advanced-panel .section-head{align-items:flex-start}}
 `;
 document.head.append(style);
 
@@ -61,7 +61,7 @@ $('multiFiles').addEventListener('change',async e=>{
 });
 $('multiTracks').addEventListener('input',e=>{
   const i=Number(e.target.dataset.index),field=e.target.dataset.field;
-  if(tracks[i]&&field)tracks[i][field]=Number(e.target.value)/(field==='gain'?100:100);
+  if(tracks[i]&&field){if(field==='muted')tracks[i].muted=e.target.checked;else tracks[i][field]=Number(e.target.value)/(field==='start'?1000:100);}
 });
 $('multiTracks').addEventListener('click',e=>{
   if(e.target.dataset.remove!==undefined){tracks.splice(Number(e.target.dataset.remove),1);drawTracks();}
@@ -94,7 +94,7 @@ function wav(buffer){
 }
 $('saveProject').addEventListener('click',async()=>{
   try{
-    const payload={version:1,savedAt:new Date().toISOString(),preset:document.querySelector('.preset.active')?.dataset.preset||'rap',amount:$('amount').value,tracks:tracks.map(t=>({name:t.name,gain:t.gain,pan:t.pan,start:t.start,channels:Array.from({length:t.buffer.numberOfChannels},(_,c)=>Array.from(t.buffer.getChannelData(c))),sampleRate:t.buffer.sampleRate}))};
+    const payload={version:1,savedAt:new Date().toISOString(),preset:document.querySelector('.preset.active')?.dataset.preset||'rap',amount:$('amount').value,tracks:tracks.map(t=>({name:t.name,gain:t.gain,pan:t.pan,start:t.start,channels:Array.from({length:t.buffer.numberOfChannels},(_,c)=>Array.from(t.buffer.getChannelData(c))),sampleRate:t.buffer.sampleRate,muted:t.muted}))};
     await storeProject('latest',payload);$('doctorSummary').textContent='Проект сохранён локально на этом устройстве. Дополнительные аудиодорожки сохранены в хранилище приложения.';
   }catch(err){console.error(err);$('doctorSummary').textContent='Не удалось сохранить проект: возможно, не хватает места в хранилище.';}
 });
@@ -102,7 +102,7 @@ $('loadProject').addEventListener('click',async()=>{
   try{
     const p=await readProject('latest');if(!p){$('doctorSummary').textContent='Сохранённый проект не найден на этом устройстве.';return;}
     tracks.length=0;
-    p.tracks.forEach(t=>{const b=new (window.AudioContext||window.webkitAudioContext)().createBuffer(t.channels.length,t.channels[0].length,t.sampleRate);t.channels.forEach((data,c)=>b.copyToChannel(Float32Array.from(data),c));tracks.push({name:t.name,buffer:b,gain:t.gain,pan:t.pan,start:t.start||0});});
+    p.tracks.forEach(t=>{const b=new (window.AudioContext||window.webkitAudioContext)().createBuffer(t.channels.length,t.channels[0].length,t.sampleRate);t.channels.forEach((data,c)=>b.copyToChannel(Float32Array.from(data),c));tracks.push({name:t.name,buffer:b,gain:t.gain,pan:t.pan,start:t.start||0,muted:!!t.muted});});
     $('amount').value=p.amount;$('amountValue').textContent=p.amount+'%';document.querySelectorAll('.preset').forEach(b=>b.classList.toggle('active',b.dataset.preset===p.preset));
     drawTracks();$('doctorSummary').textContent='Проект восстановлен из локального хранилища.';
   }catch(err){console.error(err);$('doctorSummary').textContent='Не удалось восстановить проект.';}

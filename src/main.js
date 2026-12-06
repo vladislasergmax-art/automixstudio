@@ -1,4 +1,5 @@
 import './style.css';
+import './advanced.js';
 
 const $ = id => document.getElementById(id);
 let vocalBuffer=null, beatBuffer=null, referenceBuffer=null, renderedBlob=null, originalBlob=null, preset='rap', detectedKey='C';
@@ -62,7 +63,7 @@ async function loadTrack(input,kind){
  const file=input.files?.[0];if(!file)return;
  try{
   const b=await ctx().decodeAudioData(await file.arrayBuffer());
-  if(kind==='vocal')vocalBuffer=b;else if(kind==='beat')beatBuffer=b;else referenceBuffer=b;
+  if(kind==='vocal'){vocalBuffer=b;window.autoMixVocalBuffer=b;}else if(kind==='beat')beatBuffer=b;else referenceBuffer=b;
   if(kind==='reference'){$('referenceName').textContent=file.name;$('referenceReport').textContent='Референс загружен. Нажми «Анализировать», чтобы сравнить тональный баланс и громкость.';}
   else{
    $(kind+'Name').textContent=file.name.length>25?file.name.slice(0,22)+'…':file.name;
